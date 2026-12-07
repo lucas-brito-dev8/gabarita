@@ -191,4 +191,20 @@ async function submitAnswers(req, res) {
     }
 }
 
-module.exports = { createMockExam, getQuestions, submitAnswers }
+async function getAllMockExams(req, res) {
+    try {
+        const userId = req.user.id
+
+        const result = await pool.query(
+            'SELECT id, created_at, used_filters, status FROM mock_exam WHERE user_id = $1 ORDER BY created_at DESC',
+            [userId]
+        )
+
+        return res.status(200).json(result.rows)
+    } catch (e) {
+        console.log(e)
+        return res.status(500).send('Erro interno do servidor.')
+    }
+}
+
+module.exports = { createMockExam, getQuestions, submitAnswers, getAllMockExams }

@@ -7,6 +7,11 @@ const SECRET = process.env.JWT_SECRET
 async function register(req, res) {
     try {
         const { name, email, password } = req.body
+
+        if (!name || !email || !password) {
+            return res.status(401).send('Faltam informações. Verifique se informou nome, email e digitou uma senha.')
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10)
 
         const existing = await pool.query(
