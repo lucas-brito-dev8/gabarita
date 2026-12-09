@@ -20,19 +20,35 @@ async function createMockExam(req, res) {
 
         const questions = await selectQuestions(subject, limit)
 
-        const insertMockExam = await pool.query('INSERT INTO mock_exam (user_id, used_filters, status) VALUES ($1, $2, $3) RETURNING id',
-            [userId, subject, STATUS_IN_PROGRESS]
-        )
+        const client = await pool.connect()
+        let mockExamId
 
-        const mockExamId = insertMockExam.rows[0].id
+        try {
+            await client.query('BEGIN')
 
-        for (let objects of questions) {
-            const insertQuestions = await pool.query('INSERT INTO mock_exam_questions (mock_exam_id, question_id) VALUES ($1, $2)',
-                [mockExamId, objects.id]
+            const insertMockExam = await client.query(
+                'INSERT INTO mock_exam (user_id, used_filters, status) VALUES ($1, $2, $3) RETURNING id',
+                [userId, subject, STATUS_IN_PROGRESS]
             )
+
+            mockExamId = insertMockExam.rows[0].id
+
+            for (const question of questions) {
+                await client.query(
+                    'INSERT INTO mock_exam_questions (mock_exam_id, question_id) VALUES ($1, $2)',
+                    [mockExamId, question.id]
+                )
+            }
+
+            await client.query('COMMIT')
+        } catch (e) {
+            await client.query('ROLLBACK')
+            throw e
+        } finally {
+            client.release()
         }
 
-        res.status(200).json({ mockExamId: mockExamId })
+        return res.status(200).json({ mockExamId })
     } catch (e) {
         console.log(e)
         return res.status(500).send('Erro interno do servidor.')
