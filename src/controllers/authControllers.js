@@ -30,7 +30,7 @@ async function register(req, res) {
 
         const user = result.rows[0]
 
-        const token = jwt.sign({ name: user.name, id: user.id, email: user.email }, SECRET)
+        const token = jwt.sign({ name: user.name, id: user.id, email: user.email }, SECRET, { expiresIn: '7d' })
 
         res.status(201).json({ name: user.name, id: user.id, email: user.email, token: token })
     } catch (e) {
@@ -58,7 +58,7 @@ async function login(req, res) {
             return res.status(403).send('Senha inválida.')
         }
 
-        const token = jwt.sign({ name: user.rows[0].name, id: user.rows[0].id, email: user.rows[0].email }, SECRET)
+        const token = jwt.sign({ name: user.rows[0].name, id: user.rows[0].id, email: user.rows[0].email }, SECRET, { expiresIn: '7d'})
 
         res.status(201).json({ name: user.rows[0].name, id: user.rows[0].id, email: user.rows[0].email, token: token })
     } catch (e) {
